@@ -139,18 +139,18 @@
       display: none;
     }
 
-    /* Professional Royal Spin Header */
+    /* Single-Row Professional Royal Spin Header */
     header {
       background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
       color: #ffffff;
-      padding: 15px 18px;
+      padding: 12px 16px;
       position: sticky;
       top: 0;
       z-index: 30;
       box-shadow: var(--shadow-md);
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
+      flex-wrap: nowrap;
+      gap: 8px;
       align-items: center;
       justify-content: space-between;
     }
@@ -158,13 +158,15 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 auto;
     }
 
     .brand-logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
       background: linear-gradient(145deg, rgba(251, 191, 36, 0.22), rgba(255, 255, 255, 0.12));
       border: 1px solid rgba(251, 191, 36, 0.45);
       backdrop-filter: blur(8px);
@@ -176,28 +178,36 @@
     }
 
     .brand-logo svg {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       display: block;
+    }
+
+    .brand-text {
+      min-width: 0;
     }
 
     header h1 {
       margin: 0;
-      font-size: 19px;
+      font-size: 17.5px;
       font-weight: 800;
       letter-spacing: -0.015em;
       color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .brand-sub {
-      font-size: 11.5px;
+      font-size: 11px;
       color: #fde68a;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 2px;
+      gap: 5px;
+      margin-top: 1px;
       font-weight: 600;
       letter-spacing: 0.02em;
+      white-space: nowrap;
     }
 
     .live-dot {
@@ -208,6 +218,7 @@
       box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
       animation: livePulse 1.8s infinite;
       display: inline-block;
+      flex-shrink: 0;
     }
 
     @keyframes livePulse {
@@ -218,16 +229,17 @@
 
     .btn-row {
       display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      gap: 6px;
       align-items: center;
+      flex-shrink: 0;
     }
 
     /* Text-Sized Buttons */
     button {
       border: none;
       border-radius: 9px;
-      padding: 8px 13px;
+      padding: 8px 12px;
       min-height: 34px;
       width: auto;
       flex: 0 0 auto;
@@ -240,6 +252,21 @@
       justify-content: center;
       gap: 6px;
       white-space: nowrap;
+    }
+
+    .btn-icon-only {
+      width: 34px;
+      height: 34px;
+      min-height: 34px;
+      padding: 0;
+      border-radius: 9px;
+      flex-shrink: 0;
+    }
+
+    .btn-icon-only svg {
+      width: 16px;
+      height: 16px;
+      display: block;
     }
 
     button:active {
@@ -715,10 +742,38 @@
 
     @media (max-width: 768px) {
       header {
-        padding: 14px;
+        padding: 10px 12px;
+      }
+      .brand {
+        gap: 8px;
+      }
+      .brand-logo {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+      }
+      .brand-logo svg {
+        width: 20px;
+        height: 20px;
       }
       header h1 {
-        font-size: 18px;
+        font-size: 15.5px;
+      }
+      .brand-sub {
+        font-size: 10px;
+      }
+      .btn-row {
+        gap: 5px;
+      }
+      .btn-install {
+        padding: 6px 10px;
+        min-height: 32px;
+        font-size: 11.5px;
+      }
+      .btn-icon-only {
+        width: 32px;
+        height: 32px;
+        min-height: 32px;
       }
       #shimmerLoader {
         margin: 14px auto;
@@ -758,7 +813,7 @@
       }
     }
 
-    /* Install Modal for iOS / Manual Instructions */
+    /* Install Popup Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -774,7 +829,7 @@
     .modal-card {
       background: #fff;
       border-radius: 18px;
-      max-width: 400px;
+      max-width: 390px;
       width: 100%;
       padding: 20px;
       box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
@@ -787,9 +842,15 @@
 
     .modal-card p {
       margin: 0 0 16px;
-      font-size: 14.5px;
+      font-size: 14px;
       color: var(--muted);
       line-height: 1.55;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
     }
 
     .toast {
@@ -823,15 +884,19 @@
           <circle cx="18" cy="27.5" r="2" fill="#0f172a"/>
         </svg>
       </div>
-      <div>
+      <div class="brand-text">
         <h1>Royal Spin</h1>
         <span class="brand-sub"><span class="live-dot" aria-hidden="true"></span> Live Auto-Sync Panel</span>
       </div>
     </div>
     <div class="btn-row">
-      <button class="btn-install" id="btnInstallApp" onclick="installApp(this)">📲 Install App</button>
-      <button class="btn-glass" id="btnNotify" onclick="enableNotifications(this)">🔔 Alerts</button>
-      <button class="btn-primary" id="btnRefresh" onclick="loadDashboard(true, this)">↻ Refresh</button>
+      <button class="btn-install" id="btnInstallApp" onclick="openInstallPopup(this)">📲 Install</button>
+      <button class="btn-glass btn-icon-only" id="btnNotify" title="Alerts" aria-label="Alerts" onclick="enableNotifications(this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+      </button>
+      <button class="btn-primary btn-icon-only" id="btnRefresh" title="Refresh" aria-label="Refresh" onclick="loadDashboard(true, this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+      </button>
     </div>
   </header>
 
@@ -967,14 +1032,17 @@
     </div>
   </div>
 
-  <!-- Install Guide Modal -->
+  <!-- Install Popup Modal (Hidden Once App Is Installed) -->
   <div class="modal-backdrop" id="installModal" onclick="if(event.target===this) closeInstallModal()">
     <div class="modal-card">
       <h3>📲 Install Royal Spin App</h3>
       <p id="installGuideText">
-        Tap your browser menu (⋮ or Share button) and select <strong>"Add to Home Screen"</strong> or <strong>"Install App"</strong>.
+        Install <strong>Royal Spin</strong> on your device for quick full-screen access.
       </p>
-      <button class="btn-primary" onclick="closeInstallModal()">OK</button>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnConfirmInstall" onclick="confirmInstallApp(this)">Install Now</button>
+        <button class="btn-reject" onclick="closeInstallModal()">Close</button>
+      </div>
     </div>
   </div>
 
@@ -990,6 +1058,21 @@
     let isFetchingDashboard = false;
 
     const COPY_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
+
+    function isAppInstalled() {
+      const standaloneMode = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const markedInstalled = localStorage.getItem('royal_spin_installed') === '1';
+      return standaloneMode || markedInstalled;
+    }
+
+    function syncInstallStateUI() {
+      const installed = isAppInstalled();
+      const btn = document.getElementById('btnInstallApp');
+      if (installed) {
+        if (btn) btn.style.display = 'none';
+        closeInstallModal();
+      }
+    }
 
     function revealDashboard() {
       const loader = document.getElementById('shimmerLoader');
@@ -1171,14 +1254,17 @@
         navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
       }
 
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      if (isStandalone) {
-        const btn = document.getElementById('btnInstallApp');
-        if (btn) btn.style.display = 'none';
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        localStorage.setItem('royal_spin_installed', '1');
       }
+      syncInstallStateUI();
     })();
 
     window.addEventListener('beforeinstallprompt', (e) => {
+      if (isAppInstalled()) {
+        e.preventDefault();
+        return;
+      }
       e.preventDefault();
       deferredInstallPrompt = e;
       const btn = document.getElementById('btnInstallApp');
@@ -1187,34 +1273,57 @@
 
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
-      const btn = document.getElementById('btnInstallApp');
-      if (btn) btn.style.display = 'none';
+      localStorage.setItem('royal_spin_installed', '1');
+      syncInstallStateUI();
       showToast('Royal Spin installed successfully!');
     });
 
-    async function installApp(btnEl) {
+    function openInstallPopup() {
+      if (isAppInstalled()) {
+        syncInstallStateUI();
+        return;
+      }
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      const guideEl = document.getElementById('installGuideText');
+      const confirmBtn = document.getElementById('btnConfirmInstall');
+
+      if (deferredInstallPrompt) {
+        guideEl.innerHTML = 'Tap <strong>Install Now</strong> to add <strong>Royal Spin</strong> directly to your device.';
+        if (confirmBtn) confirmBtn.style.display = 'inline-flex';
+      } else if (isIOS) {
+        guideEl.innerHTML = 'On iPhone/iPad, tap the <strong>Share (⬆️)</strong> icon in Safari and select <strong>"Add to Home Screen"</strong>.';
+        if (confirmBtn) confirmBtn.style.display = 'none';
+      } else {
+        guideEl.innerHTML = 'Tap your browser menu (<strong>⋮</strong>) and select <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.';
+        if (confirmBtn) confirmBtn.style.display = 'none';
+      }
+
+      document.getElementById('installModal').style.display = 'flex';
+    }
+
+    async function confirmInstallApp(btnEl) {
+      if (isAppInstalled()) {
+        syncInstallStateUI();
+        return;
+      }
+      if (!deferredInstallPrompt) {
+        closeInstallModal();
+        return;
+      }
       setButtonLoading(btnEl, 'Installing...');
       try {
-        if (deferredInstallPrompt) {
-          deferredInstallPrompt.prompt();
-          const choice = await deferredInstallPrompt.userChoice;
-          if (choice.outcome === 'accepted') {
-            showToast('Installing Royal Spin...');
-          }
-          deferredInstallPrompt = null;
-          return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          localStorage.setItem('royal_spin_installed', '1');
+          showToast('Royal Spin installed!');
+          syncInstallStateUI();
         }
-
-        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-        const guideEl = document.getElementById('installGuideText');
-        if (isIOS) {
-          guideEl.innerHTML = 'To install Royal Spin on iPhone/iPad, tap the <strong>Share (⬆️)</strong> icon in Safari and select <strong>"Add to Home Screen"</strong>.';
-        } else {
-          guideEl.innerHTML = 'Tap the top-right browser menu (<strong>⋮</strong>) and select <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.';
-        }
-        document.getElementById('installModal').style.display = 'flex';
+        deferredInstallPrompt = null;
       } finally {
         resetButtonLoading(btnEl);
+        closeInstallModal();
       }
     }
 
@@ -1249,7 +1358,7 @@
     }
 
     async function enableNotifications(btnEl) {
-      setButtonLoading(btnEl, 'Enabling...');
+      setButtonLoading(btnEl, '');
       try {
         if (!('Notification' in window)) {
           showToast('Notifications are not supported in this browser');
@@ -1311,7 +1420,7 @@
       if (isFetchingDashboard && !manual && !forceRender) return;
       isFetchingDashboard = true;
 
-      if (btnEl) setButtonLoading(btnEl, 'Refreshing...');
+      if (btnEl) setButtonLoading(btnEl, '');
 
       try {
         const res = await fetch(`${API_URL}?action=dashboard&_=${Date.now()}`, { cache: 'no-store' });
