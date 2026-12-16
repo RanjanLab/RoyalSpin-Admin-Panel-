@@ -479,6 +479,64 @@
       color: var(--text);
     }
 
+    /* UTR Search Box inside All Panel */
+    .utr-search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 4px 10px;
+      min-width: 240px;
+      flex: 1 1 260px;
+      max-width: 360px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .utr-search-wrap:focus-within {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    .utr-search-wrap svg {
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .utr-search-input {
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 4px 0;
+    }
+
+    .utr-search-input::placeholder {
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .btn-clear-search {
+      background: #e2e8f0;
+      color: #334155;
+      border-radius: 7px;
+      padding: 3px 8px;
+      min-height: 24px;
+      font-size: 11px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .btn-clear-search:hover {
+      background: #cbd5e1;
+    }
+
     /* Horizontal Detail Cards with Bold Top Title/UTR + Amount, Small Details, Bottom Divider + Right Actions */
     .cards-list {
       display: flex;
@@ -849,6 +907,10 @@
         padding: 0 12px;
         margin-top: 14px;
       }
+      .utr-search-wrap {
+        max-width: 100%;
+        width: 100%;
+      }
       .h-card {
         padding: 13px 14px;
       }
@@ -1048,7 +1110,24 @@
 
       <!-- All Tab (Payments + Winning + Messages) -->
       <div class="panel active" id="tab-all">
-        <div class="panel-head"><h2>📋 All (Payments, Winning & Messages)</h2></div>
+        <div class="panel-head">
+          <h2>📋 All (Payments, Winning & Messages)</h2>
+          <div class="utr-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              id="allUtrSearchInput"
+              class="utr-search-input"
+              placeholder="Search UTR number..."
+              autocomplete="off"
+              oninput="handleAllUtrSearch(this.value)"
+            />
+            <button type="button" id="btnClearUtrSearch" class="btn-clear-search" onclick="clearAllUtrSearch()">Clear</button>
+          </div>
+        </div>
         <div class="cards-list" id="allBody"></div>
       </div>
 
@@ -1117,6 +1196,10 @@
     let seenEventIds = new Set();
     let isFirstLoad = true;
     let currentSettings = [];
+    let currentPayments = [];
+    let currentRewards = [];
+    let currentMessages = [];
+    let allUtrSearchQuery = '';
     let deferredInstallPrompt = null;
     let lastDataSignature = '';
     let isFetchingDashboard = false;
@@ -1200,6 +1283,24 @@
         }
       });
       saveSetToStorage(HIGHLIGHTED_KEYS_STORAGE, highlightedUnapprovedKeys);
+    }
+
+    function handleAllUtrSearch(val) {
+      allUtrSearchQuery = String(val || '');
+      const clearBtn = document.getElementById('btnClearUtrSearch');
+      if (clearBtn) {
+        clearBtn.style.display = allUtrSearchQuery.trim() ? 'inline-flex' : 'none';
+      }
+      renderAllCombined(currentPayments, currentRewards, currentMessages);
+    }
+
+    function clearAllUtrSearch() {
+      const inputEl = document.getElementById('allUtrSearchInput');
+      if (inputEl) {
+        inputEl.value = '';
+        inputEl.focus();
+      }
+      handleAllUtrSearch('');
     }
 
     function isAppInstalled() {
@@ -1625,12 +1726,16 @@
           document.getElementById('statPendingWin').textContent = stats.pendingRewards;
 
           currentSettings = settings || [];
-          syncArrivedHighlights(payments || [], rewards || [], messages || []);
-          renderAllCombined(payments || [], rewards || [], messages || []);
-          renderPayments(payments || []);
-          renderRewards(rewards || []);
+          currentPayments = payments || [];
+          currentRewards = rewards || [];
+          currentMessages = messages || [];
+
+          syncArrivedHighlights(currentPayments, currentRewards, currentMessages);
+          renderAllCombined(currentPayments, currentRewards, currentMessages);
+          renderPayments(currentPayments);
+          renderRewards(currentRewards);
           renderUsers(users || []);
-          renderMessages(messages || []);
+          renderMessages(currentMessages);
 
           if (!isUserEditingInput() || manual || forceRender || isFirstLoad) {
             renderSettings(currentSettings);
@@ -1743,6 +1848,35 @@
 
     function renderAllCombined(payments, rewards, messages) {
       const container = document.getElementById('allBody');
+      const query = allUtrSearchQuery.trim().toLowerCase();
+
+      if (query) {
+        const matchedPayments = payments
+          .filter(item => String(item.utr || '').toLowerCase().includes(query))
+          .map(item => {
+            const key = getEntryUniqueKey('payment', item);
+            const shouldHighlight = highlightedUnapprovedKeys.has(key) && !isApprovedStatus(item.status);
+            return {
+              type: 'payment',
+              ts: parseTimestampMs(item.timestamp),
+              row: Number(item.rowIndex) || 0,
+              highlight: shouldHighlight,
+              item
+            };
+          });
+
+        if (!matchedPayments.length) {
+          container.innerHTML = `<div class="h-card"><div class="h-details-row"><span class="h-small-val">No UTR matching "<strong>${escapeHtml(allUtrSearchQuery.trim())}</strong>" found</span></div></div>`;
+          return;
+        }
+
+        matchedPayments.sort((a, b) => (b.ts - a.ts) || (b.row - a.row));
+        container.innerHTML = matchedPayments
+          .map(entry => buildPaymentCardHtml(entry.item, true, entry.highlight))
+          .join('');
+        return;
+      }
+
       const combined = [
         ...payments.map(item => {
           const key = getEntryUniqueKey('payment', item);
