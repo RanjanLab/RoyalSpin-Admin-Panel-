@@ -494,6 +494,37 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      border: 1.5px solid transparent;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    /* Highlight Newly Arrived Card in All Until Approved */
+    .h-card.new-unapproved-highlight {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      border-color: #f59e0b;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.22);
+      animation: newCardPulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes newCardPulse {
+      0%, 100% {
+        box-shadow: 0 6px 18px rgba(245, 158, 11, 0.22);
+      }
+      50% {
+        box-shadow: 0 8px 22px rgba(245, 158, 11, 0.38);
+      }
+    }
+
+    .new-arrived-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #92400e;
+      background: #fde68a;
+      border: 1px solid #f59e0b;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
     }
 
     .h-top-header {
@@ -525,6 +556,29 @@
       font-weight: 800;
       color: var(--text);
       word-break: break-word;
+    }
+
+    .h-type-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .type-payment {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .type-winning {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .type-message {
+      background: #f3e8ff;
+      color: #7e22ce;
     }
 
     .h-amount-bold {
@@ -983,7 +1037,8 @@
       </div>
 
       <div class="tabs">
-        <button class="tab-btn active" data-tab="payments" onclick="switchTab('payments')">💳 Payments</button>
+        <button class="tab-btn active" data-tab="all" onclick="switchTab('all')">📋 All</button>
+        <button class="tab-btn" data-tab="payments" onclick="switchTab('payments')">💳 Payments</button>
         <button class="tab-btn" data-tab="winning" onclick="switchTab('winning')">🏆 Winning</button>
         <button class="tab-btn" data-tab="users" onclick="switchTab('users')">📱 Users & Devices</button>
         <button class="tab-btn" data-tab="messages" onclick="switchTab('messages')">💬 Messages</button>
@@ -991,8 +1046,14 @@
         <button class="tab-btn" data-tab="alerts" onclick="switchTab('alerts')">⚡ Live Sheet Feed</button>
       </div>
 
+      <!-- All Tab (Payments + Winning + Messages) -->
+      <div class="panel active" id="tab-all">
+        <div class="panel-head"><h2>📋 All (Payments, Winning & Messages)</h2></div>
+        <div class="cards-list" id="allBody"></div>
+      </div>
+
       <!-- Payments Tab -->
-      <div class="panel active" id="tab-payments">
+      <div class="panel" id="tab-payments">
         <div class="panel-head"><h2>💳 Payments</h2></div>
         <div class="cards-list" id="paymentsBody"></div>
       </div>
@@ -1050,14 +1111,96 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbxn-RN9cBrgdmzUWtAMEaRe83UqQhBh5MwQrV29ejwj0jsiJQBxpBtBN16qCzWFRAfiqA/exec';
+    const HIGHLIGHTED_KEYS_STORAGE = 'royal_spin_new_unapproved_keys_v1';
+    const KNOWN_KEYS_STORAGE = 'royal_spin_known_all_keys_v1';
+
     let seenEventIds = new Set();
     let isFirstLoad = true;
     let currentSettings = [];
     let deferredInstallPrompt = null;
     let lastDataSignature = '';
     let isFetchingDashboard = false;
+    let knownAllKeys = loadSetFromStorage(KNOWN_KEYS_STORAGE);
+    let highlightedUnapprovedKeys = loadSetFromStorage(HIGHLIGHTED_KEYS_STORAGE);
 
     const COPY_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
+
+    function loadSetFromStorage(storageKey) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveSetToStorage(storageKey, setObj) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(Array.from(setObj)));
+      } catch (e) {}
+    }
+
+    function getEntryUniqueKey(type, item) {
+      const row = item.rowIndex || '';
+      const ts = String(item.timestamp || '').trim();
+      const mob = String(item.mobile || '').trim();
+      const extra = type === 'payment'
+        ? String(item.utr || item.amount || '').trim()
+        : type === 'winning'
+          ? String(item.upi || item.amount || '').trim()
+          : String(item.message || item.name || '').trim();
+      return `${type}|row:${row}|ts:${ts}|mob:${mob}|ex:${extra}`;
+    }
+
+    function isApprovedStatus(status) {
+      return String(status || '').trim().toLowerCase() === 'approved';
+    }
+
+    function syncArrivedHighlights(payments, rewards, messages) {
+      const currentEntries = [
+        ...payments.map(item => ({ type: 'payment', item, key: getEntryUniqueKey('payment', item) })),
+        ...rewards.map(item => ({ type: 'winning', item, key: getEntryUniqueKey('winning', item) })),
+        ...messages.map(item => ({ type: 'message', item, key: getEntryUniqueKey('message', item) }))
+      ];
+
+      if (isFirstLoad) {
+        currentEntries.forEach(entry => {
+          knownAllKeys.add(entry.key);
+          if ((entry.type === 'payment' || entry.type === 'winning') && !isApprovedStatus(entry.item.status)) {
+            highlightedUnapprovedKeys.add(entry.key);
+          } else if (isApprovedStatus(entry.item.status)) {
+            highlightedUnapprovedKeys.delete(entry.key);
+          }
+        });
+      } else {
+        currentEntries.forEach(entry => {
+          const isBrandNew = !knownAllKeys.has(entry.key);
+          knownAllKeys.add(entry.key);
+
+          if (isBrandNew) {
+            if (entry.type === 'message' || !isApprovedStatus(entry.item.status)) {
+              highlightedUnapprovedKeys.add(entry.key);
+            }
+          } else if (isApprovedStatus(entry.item.status)) {
+            highlightedUnapprovedKeys.delete(entry.key);
+          }
+        });
+      }
+
+      saveSetToStorage(KNOWN_KEYS_STORAGE, knownAllKeys);
+      saveSetToStorage(HIGHLIGHTED_KEYS_STORAGE, highlightedUnapprovedKeys);
+    }
+
+    function clearHighlightForEntry(type, rowIndex) {
+      const targetRow = String(rowIndex);
+      Array.from(highlightedUnapprovedKeys).forEach(k => {
+        if (k.startsWith(`${type}|row:${targetRow}|`)) {
+          highlightedUnapprovedKeys.delete(k);
+        }
+      });
+      saveSetToStorage(HIGHLIGHTED_KEYS_STORAGE, highlightedUnapprovedKeys);
+    }
 
     function isAppInstalled() {
       const standaloneMode = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -1165,6 +1308,30 @@
       }
 
       return str;
+    }
+
+    function parseTimestampMs(rawValue) {
+      if (!rawValue) return 0;
+      const str = String(rawValue).trim();
+      const direct = Date.parse(str);
+      if (!Number.isNaN(direct)) return direct;
+
+      // Fallback for DD/MM/YYYY, HH:MM:SS AM/PM format
+      const match = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?/i);
+      if (match) {
+        const day = Number(match[1]);
+        const month = Number(match[2]) - 1;
+        const year = Number(match[3]);
+        let hour = Number(match[4] || 0);
+        const minute = Number(match[5] || 0);
+        const second = Number(match[6] || 0);
+        const ampm = (match[7] || '').toUpperCase();
+        if (ampm === 'PM' && hour < 12) hour += 12;
+        if (ampm === 'AM' && hour === 12) hour = 0;
+        const dt = new Date(year, month, day, hour, minute, second).getTime();
+        return Number.isNaN(dt) ? 0 : dt;
+      }
+      return 0;
     }
 
     // --- Copy Helper with Fallback & Spinner Feedback ---
@@ -1458,6 +1625,8 @@
           document.getElementById('statPendingWin').textContent = stats.pendingRewards;
 
           currentSettings = settings || [];
+          syncArrivedHighlights(payments || [], rewards || [], messages || []);
+          renderAllCombined(payments || [], rewards || [], messages || []);
           renderPayments(payments || []);
           renderRewards(rewards || []);
           renderUsers(users || []);
@@ -1486,16 +1655,14 @@
       }
     }
 
-    function renderPayments(list) {
-      const container = document.getElementById('paymentsBody');
-      if (!list.length) {
-        container.innerHTML = '<div class="h-card"><div class="h-details-row"><span class="h-small-val">No payment entries found</span></div></div>';
-        return;
-      }
-      container.innerHTML = list.map(p => `
-        <div class="h-card">
+    function buildPaymentCardHtml(p, showTypeBadge = false, highlightNew = false) {
+      const cardClass = highlightNew ? 'h-card new-unapproved-highlight' : 'h-card';
+      return `
+        <div class="${cardClass}">
           <div class="h-top-header">
             <div class="h-top-left">
+              ${showTypeBadge ? '<span class="h-type-pill type-payment">💳 Payment</span>' : ''}
+              ${highlightNew ? '<span class="new-arrived-tag">✨ New Arrived</span>' : ''}
               <strong class="h-top-label">UTR:</strong>
               ${renderCopyTop(p.utr, 'UTR')}
             </div>
@@ -1514,19 +1681,17 @@
             </div>
           </div>
         </div>
-      `).join('');
+      `;
     }
 
-    function renderRewards(list) {
-      const container = document.getElementById('winningBody');
-      if (!list.length) {
-        container.innerHTML = '<div class="h-card"><div class="h-details-row"><span class="h-small-val">No winning entries found</span></div></div>';
-        return;
-      }
-      container.innerHTML = list.map(w => `
-        <div class="h-card">
+    function buildWinningCardHtml(w, showTypeBadge = false, highlightNew = false) {
+      const cardClass = highlightNew ? 'h-card new-unapproved-highlight' : 'h-card';
+      return `
+        <div class="${cardClass}">
           <div class="h-top-header">
             <div class="h-top-left">
+              ${showTypeBadge ? '<span class="h-type-pill type-winning">🏆 Winning</span>' : ''}
+              ${highlightNew ? '<span class="new-arrived-tag">✨ New Arrived</span>' : ''}
               <strong class="h-top-label">Name:</strong>
               <span class="h-top-title">${escapeHtml(w.name)}</span>
             </div>
@@ -1549,7 +1714,101 @@
             </div>
           </div>
         </div>
-      `).join('');
+      `;
+    }
+
+    function buildMessageCardHtml(m, showTypeBadge = false, highlightNew = false) {
+      const cardClass = highlightNew ? 'h-card new-unapproved-highlight' : 'h-card';
+      return `
+        <div class="${cardClass}">
+          <div class="h-top-header">
+            <div class="h-top-left">
+              ${showTypeBadge ? '<span class="h-type-pill type-message">💬 Message</span>' : ''}
+              ${highlightNew ? '<span class="new-arrived-tag">✨ New Arrived</span>' : ''}
+              <strong class="h-top-label">Title:</strong>
+              <span class="h-top-title">${escapeHtml(m.name)}</span>
+            </div>
+          </div>
+          <div class="h-details-row">
+            <div class="h-field"><span class="h-label">Time:</span><span class="h-small-val">${escapeHtml(formatSheetDateTime(m.timestamp))}</span></div>
+            <div class="h-field"><span class="h-label">Mobile:</span>${renderCopySmall(m.mobile, 'Mobile')}</div>
+            <div class="h-field"><span class="h-label">Message:</span><span class="h-small-val">${escapeHtml(m.message)}</span></div>
+          </div>
+          <div class="h-footer-divider">
+            <button class="btn-reject" onclick="deleteMessage(${m.rowIndex}, this)">Delete</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAllCombined(payments, rewards, messages) {
+      const container = document.getElementById('allBody');
+      const combined = [
+        ...payments.map(item => {
+          const key = getEntryUniqueKey('payment', item);
+          const shouldHighlight = highlightedUnapprovedKeys.has(key) && !isApprovedStatus(item.status);
+          return {
+            type: 'payment',
+            ts: parseTimestampMs(item.timestamp),
+            row: Number(item.rowIndex) || 0,
+            highlight: shouldHighlight,
+            item
+          };
+        }),
+        ...rewards.map(item => {
+          const key = getEntryUniqueKey('winning', item);
+          const shouldHighlight = highlightedUnapprovedKeys.has(key) && !isApprovedStatus(item.status);
+          return {
+            type: 'winning',
+            ts: parseTimestampMs(item.timestamp),
+            row: Number(item.rowIndex) || 0,
+            highlight: shouldHighlight,
+            item
+          };
+        }),
+        ...messages.map(item => {
+          const key = getEntryUniqueKey('message', item);
+          const shouldHighlight = highlightedUnapprovedKeys.has(key);
+          return {
+            type: 'message',
+            ts: parseTimestampMs(item.timestamp),
+            row: Number(item.rowIndex) || 0,
+            highlight: shouldHighlight,
+            item
+          };
+        })
+      ];
+
+      if (!combined.length) {
+        container.innerHTML = '<div class="h-card"><div class="h-details-row"><span class="h-small-val">No payment, winning, or message entries found</span></div></div>';
+        return;
+      }
+
+      combined.sort((a, b) => (b.ts - a.ts) || (b.row - a.row));
+
+      container.innerHTML = combined.map(entry => {
+        if (entry.type === 'payment') return buildPaymentCardHtml(entry.item, true, entry.highlight);
+        if (entry.type === 'winning') return buildWinningCardHtml(entry.item, true, entry.highlight);
+        return buildMessageCardHtml(entry.item, true, entry.highlight);
+      }).join('');
+    }
+
+    function renderPayments(list) {
+      const container = document.getElementById('paymentsBody');
+      if (!list.length) {
+        container.innerHTML = '<div class="h-card"><div class="h-details-row"><span class="h-small-val">No payment entries found</span></div></div>';
+        return;
+      }
+      container.innerHTML = list.map(p => buildPaymentCardHtml(p, false, false)).join('');
+    }
+
+    function renderRewards(list) {
+      const container = document.getElementById('winningBody');
+      if (!list.length) {
+        container.innerHTML = '<div class="h-card"><div class="h-details-row"><span class="h-small-val">No winning entries found</span></div></div>';
+        return;
+      }
+      container.innerHTML = list.map(w => buildWinningCardHtml(w, false, false)).join('');
     }
 
     function renderUsers(list) {
@@ -1586,24 +1845,7 @@
         container.innerHTML = '<div class="h-card"><div class="h-details-row"><span class="h-small-val">No messages found</span></div></div>';
         return;
       }
-      container.innerHTML = list.map(m => `
-        <div class="h-card">
-          <div class="h-top-header">
-            <div class="h-top-left">
-              <strong class="h-top-label">Title:</strong>
-              <span class="h-top-title">${escapeHtml(m.name)}</span>
-            </div>
-          </div>
-          <div class="h-details-row">
-            <div class="h-field"><span class="h-label">Time:</span><span class="h-small-val">${escapeHtml(formatSheetDateTime(m.timestamp))}</span></div>
-            <div class="h-field"><span class="h-label">Mobile:</span>${renderCopySmall(m.mobile, 'Mobile')}</div>
-            <div class="h-field"><span class="h-label">Message:</span><span class="h-small-val">${escapeHtml(m.message)}</span></div>
-          </div>
-          <div class="h-footer-divider">
-            <button class="btn-reject" onclick="deleteMessage(${m.rowIndex}, this)">Delete</button>
-          </div>
-        </div>
-      `).join('');
+      container.innerHTML = list.map(m => buildMessageCardHtml(m, false, false)).join('');
     }
 
     function isChanceSetting(s) {
@@ -1738,6 +1980,12 @@
         });
         const json = await res.json();
         if (!json.success) throw new Error(json.error || 'Update failed');
+
+        if (status.toLowerCase() === 'approved') {
+          const entryType = action === 'update_payment_status' ? 'payment' : 'winning';
+          clearHighlightForEntry(entryType, rowIndex);
+        }
+
         showToast(`Status updated: ${status}`);
         await loadDashboard(false, null, true);
       } catch (err) {
@@ -1758,6 +2006,7 @@
         });
         const json = await res.json();
         if (!json.success) throw new Error(json.error || 'Delete failed');
+        clearHighlightForEntry('message', rowIndex);
         showToast('Message deleted');
         await loadDashboard(false, null, true);
       } catch (err) {
