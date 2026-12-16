@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Royal Spin" />
-  <title>Royal Spin - Admin Panel</title>
+  <meta name="apple-mobile-web-app-title" content="Admin Panel" />
+  <title>Admin Panel - Royal Spin</title>
   <link id="dynamic-manifest" rel="manifest" />
   <style>
     :root {
@@ -929,44 +930,126 @@
       }
     }
 
-    /* Install Popup Modal */
-    .modal-backdrop {
+    /* Smooth Non-Blocking Compact Top Slide-Down Pop-up for Install */
+    .top-popup-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(4px);
+      background: transparent;
+      pointer-events: none;
       display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 10px 10px 0;
+      z-index: 200;
+    }
+
+    .top-popup-overlay.active {
+      display: flex;
+    }
+
+    .top-popup-overlay.active .top-popup-box {
+      animation: slideDownBannerCompact 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .top-popup-box {
+      pointer-events: auto;
+      background: #ffffff;
+      max-width: 400px;
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.24);
+      will-change: transform, opacity;
+    }
+
+    .compact-sheet-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .compact-sheet-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .compact-sheet-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 60;
-      padding: 16px;
+      flex-shrink: 0;
     }
 
-    .modal-card {
-      background: #fff;
-      border-radius: 18px;
-      max-width: 390px;
-      width: 100%;
-      padding: 20px;
-      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
+    .compact-sheet-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
     }
 
-    .modal-card h3 {
-      margin: 0 0 10px;
-      font-size: 18px;
-    }
-
-    .modal-card p {
-      margin: 0 0 16px;
-      font-size: 14px;
+    .compact-sheet-sub {
+      font-size: 11.5px;
       color: var(--muted);
-      line-height: 1.55;
+      line-height: 1.3;
+      margin-top: 2px;
     }
 
-    .modal-actions {
-      display: flex;
-      gap: 8px;
-      justify-content: flex-end;
+    .compact-sheet-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-compact-no {
+      padding: 7px 10px;
+      min-height: 30px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      background: #f1f5f9;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-compact-yes {
+      padding: 7px 12px;
+      min-height: 30px;
+      border: none;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    @keyframes slideDownBannerCompact {
+      from {
+        opacity: 0;
+        transform: translateY(-24px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .toast {
@@ -1001,12 +1084,12 @@
         </svg>
       </div>
       <div class="brand-text">
-        <h1>Royal Spin</h1>
-        <span class="brand-sub"><span class="live-dot" aria-hidden="true"></span> Live Auto-Sync Panel</span>
+        <h1>Admin Panel</h1>
+        <span class="brand-sub"><span class="live-dot" aria-hidden="true"></span> Royal Spin Live Sync</span>
       </div>
     </div>
     <div class="btn-row">
-      <button class="btn-install" id="btnInstallApp" onclick="openInstallPopup(this)">📲 Install</button>
+      <button class="btn-install" id="btnInstallApp" onclick="confirmInstallApp()">📲 Install</button>
       <button class="btn-glass btn-icon-only" id="btnNotify" title="Alerts" aria-label="Alerts" onclick="enableNotifications(this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
       </button>
@@ -1016,8 +1099,33 @@
     </div>
   </header>
 
+  <!-- Compact Smooth Top Slide-Down Install Pop-up (Shows on Open If Not Installed; Auto-Hides Once Installed) -->
+  <div id="installPopupOverlay" class="top-popup-overlay">
+    <div class="top-popup-box">
+      <div class="compact-sheet-row">
+        <div class="compact-sheet-left">
+          <div class="compact-sheet-icon" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M7 11.5L12.5 16L18 9.5L23.5 16L29 11.5L27 23H9L7 11.5Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.3" stroke-linejoin="round"/>
+              <circle cx="18" cy="27.5" r="5.5" fill="#38bdf8" stroke="#ffffff" stroke-width="1.6"/>
+              <circle cx="18" cy="27.5" r="2" fill="#0f172a"/>
+            </svg>
+          </div>
+          <div>
+            <div class="compact-sheet-title">Admin Panel</div>
+            <div id="installGuideText" class="compact-sheet-sub">मोबाइल ऐप में इंस्टॉल करें</div>
+          </div>
+        </div>
+        <div class="compact-sheet-actions">
+          <button type="button" class="btn-compact-no" onclick="closeInstallPopup()">बाद में</button>
+          <button type="button" id="btnConfirmInstall" class="btn-compact-yes" onclick="confirmInstallApp()">Install</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- All-Card Shimmer Skeleton Below Header Until Initial Load Completes -->
-  <div id="shimmerLoader" aria-label="Loading Royal Spin dashboard">
+  <div id="shimmerLoader" aria-label="Loading Admin Panel dashboard">
     <div class="shimmer-stats-grid">
       <div class="shimmer-stat-card">
         <div class="shimmer-box shimmer-line-sm"></div>
@@ -1172,20 +1280,6 @@
     </div>
   </div>
 
-  <!-- Install Popup Modal (Hidden Once App Is Installed) -->
-  <div class="modal-backdrop" id="installModal" onclick="if(event.target===this) closeInstallModal()">
-    <div class="modal-card">
-      <h3>📲 Install Royal Spin App</h3>
-      <p id="installGuideText">
-        Install <strong>Royal Spin</strong> on your device for quick full-screen access.
-      </p>
-      <div class="modal-actions">
-        <button class="btn-primary" id="btnConfirmInstall" onclick="confirmInstallApp(this)">Install Now</button>
-        <button class="btn-reject" onclick="closeInstallModal()">Close</button>
-      </div>
-    </div>
-  </div>
-
   <div class="toast" id="toast"></div>
 
   <script>
@@ -1201,6 +1295,7 @@
     let currentMessages = [];
     let allUtrSearchQuery = '';
     let deferredInstallPrompt = null;
+    let triggerPromptWhenReady = false;
     let lastDataSignature = '';
     let isFetchingDashboard = false;
     let knownAllKeys = loadSetFromStorage(KNOWN_KEYS_STORAGE);
@@ -1304,8 +1399,10 @@
     }
 
     function isAppInstalled() {
-      const standaloneMode = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      const markedInstalled = localStorage.getItem('royal_spin_installed') === '1';
+      const standaloneMode = window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.navigator.standalone === true;
+      const markedInstalled = localStorage.getItem('admin_panel_installed') === '1';
       return standaloneMode || markedInstalled;
     }
 
@@ -1314,8 +1411,67 @@
       const btn = document.getElementById('btnInstallApp');
       if (installed) {
         if (btn) btn.style.display = 'none';
-        closeInstallModal();
+        closeInstallPopup();
       }
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function generatePngAppIconDataUrl(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+      bgGrad.addColorStop(0, '#0f172a');
+      bgGrad.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = bgGrad;
+      roundRectPath(ctx, 0, 0, size, size, Math.round(size * 0.22));
+      ctx.fill();
+
+      const goldGrad = ctx.createLinearGradient(0, size * 0.2, 0, size * 0.65);
+      goldGrad.addColorStop(0, '#fde047');
+      goldGrad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = goldGrad;
+      ctx.strokeStyle = '#fef9c3';
+      ctx.lineWidth = Math.max(2, size * 0.02);
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(size * 0.2, size * 0.32);
+      ctx.lineTo(size * 0.355, size * 0.45);
+      ctx.lineTo(size * 0.5, size * 0.26);
+      ctx.lineTo(size * 0.645, size * 0.45);
+      ctx.lineTo(size * 0.8, size * 0.32);
+      ctx.lineTo(size * 0.74, size * 0.64);
+      ctx.lineTo(size * 0.26, size * 0.64);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(size * 0.5, size * 0.77, size * 0.11, 0, Math.PI * 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, size * 0.022);
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(size * 0.5, size * 0.77, size * 0.04, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+
+      return canvas.toDataURL('image/png');
     }
 
     function revealDashboard() {
@@ -1487,22 +1643,29 @@
       `;
     }
 
-    // --- PWA App Install Setup (Royal Spin Manifest + Service Worker) ---
+    // --- PWA App Install Setup (Admin Panel Manifest + Service Worker) ---
     (function initPWA() {
-      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient><linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="url(#bg)"/><path d="M104 166L182 230L256 134L330 230L408 166L380 326H132L104 166Z" fill="url(#gold)" stroke="#fef9c3" stroke-width="10" stroke-linejoin="round"/><circle cx="256" cy="396" r="56" fill="#38bdf8" stroke="#ffffff" stroke-width="12"/><circle cx="256" cy="396" r="20" fill="#0f172a"/></svg>`;
-      const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+      const icon192 = generatePngAppIconDataUrl(192);
+      const icon512 = generatePngAppIconDataUrl(512);
+      const cleanStartUrl = window.location.href.split('?')[0].split('#')[0] || './';
 
       const manifest = {
-        name: 'Royal Spin Admin',
-        short_name: 'Royal Spin',
+        name: 'Admin Panel',
+        short_name: 'Admin Panel',
         description: 'Royal Spin Admin Control Panel - Payments, Winning, Users, Messages & Settings',
-        start_url: location.href,
+        id: cleanStartUrl,
+        start_url: cleanStartUrl,
+        scope: './',
         display: 'standalone',
+        display_override: ['standalone', 'fullscreen', 'minimal-ui'],
+        orientation: 'portrait',
         background_color: '#0f172a',
         theme_color: '#0f172a',
         icons: [
-          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       };
 
@@ -1510,12 +1673,15 @@
       const manifestEl = document.getElementById('dynamic-manifest');
       if (manifestEl) manifestEl.href = URL.createObjectURL(manifestBlob);
 
-      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         const swCode = `
           self.addEventListener('install', (e) => self.skipWaiting());
           self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
           self.addEventListener('fetch', (e) => {
-            e.respondWith(fetch(e.request).catch(() => new Response('Offline')));
+            if (e.request.method !== 'GET') return;
+            e.respondWith(
+              fetch(e.request).catch(() => caches.match(e.request).then((cached) => cached || new Response('Offline')))
+            );
           });
         `;
         const swBlob = new Blob([swCode], { type: 'application/javascript' });
@@ -1523,10 +1689,28 @@
       }
 
       if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
-        localStorage.setItem('royal_spin_installed', '1');
+        localStorage.setItem('admin_panel_installed', '1');
       }
       syncInstallStateUI();
     })();
+
+    async function launchNativeInstallPrompt() {
+      if (!deferredInstallPrompt || isAppInstalled()) return false;
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      triggerPromptWhenReady = false;
+      closeInstallPopup();
+      try {
+        promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          localStorage.setItem('admin_panel_installed', '1');
+          showToast('Admin Panel installed successfully!');
+          syncInstallStateUI();
+        }
+      } catch (e) {}
+      return true;
+    }
 
     window.addEventListener('beforeinstallprompt', (e) => {
       if (isAppInstalled()) {
@@ -1537,13 +1721,21 @@
       deferredInstallPrompt = e;
       const btn = document.getElementById('btnInstallApp');
       if (btn) btn.style.display = 'inline-flex';
+      if (triggerPromptWhenReady) {
+        launchNativeInstallPrompt();
+        return;
+      }
+      requestAnimationFrame(() => {
+        if (!isAppInstalled()) openInstallPopup();
+      });
     });
 
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
-      localStorage.setItem('royal_spin_installed', '1');
+      triggerPromptWhenReady = false;
+      localStorage.setItem('admin_panel_installed', '1');
       syncInstallStateUI();
-      showToast('Royal Spin installed successfully!');
+      showToast('Admin Panel installed successfully!');
     });
 
     function openInstallPopup() {
@@ -1551,52 +1743,38 @@
         syncInstallStateUI();
         return;
       }
-
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
       const guideEl = document.getElementById('installGuideText');
-      const confirmBtn = document.getElementById('btnConfirmInstall');
-
-      if (deferredInstallPrompt) {
-        guideEl.innerHTML = 'Tap <strong>Install Now</strong> to add <strong>Royal Spin</strong> directly to your device.';
-        if (confirmBtn) confirmBtn.style.display = 'inline-flex';
-      } else if (isIOS) {
-        guideEl.innerHTML = 'On iPhone/iPad, tap the <strong>Share (⬆️)</strong> icon in Safari and select <strong>"Add to Home Screen"</strong>.';
-        if (confirmBtn) confirmBtn.style.display = 'none';
-      } else {
-        guideEl.innerHTML = 'Tap your browser menu (<strong>⋮</strong>) and select <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.';
-        if (confirmBtn) confirmBtn.style.display = 'none';
+      if (guideEl) {
+        guideEl.textContent = 'मोबाइल ऐप में इंस्टॉल करें';
       }
-
-      document.getElementById('installModal').style.display = 'flex';
+      requestAnimationFrame(() => {
+        document.getElementById('installPopupOverlay').classList.add('active');
+      });
     }
 
-    async function confirmInstallApp(btnEl) {
+    function closeInstallPopup() {
+      triggerPromptWhenReady = false;
+      document.getElementById('installPopupOverlay').classList.remove('active');
+    }
+
+    async function confirmInstallApp() {
       if (isAppInstalled()) {
         syncInstallStateUI();
         return;
       }
-      if (!deferredInstallPrompt) {
-        closeInstallModal();
+      if (deferredInstallPrompt) {
+        await launchNativeInstallPrompt();
         return;
       }
-      setButtonLoading(btnEl, 'Installing...');
-      try {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        if (choice.outcome === 'accepted') {
-          localStorage.setItem('royal_spin_installed', '1');
-          showToast('Royal Spin installed!');
-          syncInstallStateUI();
-        }
-        deferredInstallPrompt = null;
-      } finally {
-        resetButtonLoading(btnEl);
-        closeInstallModal();
-      }
+      triggerPromptWhenReady = true;
+      closeInstallPopup();
     }
 
-    function closeInstallModal() {
-      document.getElementById('installModal').style.display = 'none';
+    // Show compact top Install Pop-up on Chrome open if not yet installed
+    if (!isAppInstalled()) {
+      setTimeout(() => {
+        if (!isAppInstalled()) openInstallPopup();
+      }, 250);
     }
 
     function showToast(msg) {
@@ -1635,7 +1813,7 @@
         const perm = await Notification.requestPermission();
         if (perm === 'granted') {
           showToast('Notification permission granted!');
-          new Notification('Royal Spin Alerts Active', {
+          new Notification('Admin Panel Alerts Active', {
             body: 'You will receive alerts for new entries.'
           });
 
@@ -2215,9 +2393,13 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         loadDashboard(false);
+        if (!isAppInstalled()) openInstallPopup();
       }
     });
     window.addEventListener('focus', () => loadDashboard(false));
+    window.addEventListener('pageshow', () => {
+      if (!isAppInstalled()) openInstallPopup();
+    });
   </script>
 </body>
 </html>
